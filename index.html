@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crystal Bounce: Aventura dos Cristais</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(to bottom, #87CEEB 0%, #B0E0E6 50%, #98FB98 100%);
+            margin: 0;
+            overflow: hidden;
+            position: relative;
+            font-family: 'Arial', sans-serif;
+        }
+
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ESTILOS DA BOLINHA DE CRISTAL */
+        #player-ball {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            position: absolute;
+            z-index: 10;
+            transform: translateZ(0);
+            background: radial-gradient(circle at 30% 30%, #FF6B81, #E50000 80%);
+            box-shadow: 
+                inset 0 0 20px rgba(255, 255, 255, 0.4), 
+                inset 3px 3px 8px rgba(0, 0, 0, 0.3), 
+                0 4px 12px rgba(0, 0, 0, 0.4);
+            transition: transform 0.1s ease;
+        }
+
+        /* Olhos da bolinha */
+        #player-ball::before {
+            content: '';
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            top: 18px; 
+            left: 12px;
+            box-shadow: 16px 0 0 white; 
+        }
+        
+        #player-ball::after {
+            content: '';
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: black;
+            border-radius: 50%;
+            top: 22px;
+            left: 15px;
+            box-shadow: 16px 0 0 black; 
+        }
+
+        /* ESTILOS DAS PLATAFORMAS */
+        .platform {
+            position: absolute;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            border-bottom: 4px solid rgba(0, 0, 0, 0.2);
+            box-sizing: border-box;
+        }
+
+        .platform.green {
+            background: linear-gradient(to bottom, #4CAF50, #388E3C);
+        }
+
+        .platform.yellow {
+            background: linear-gradient(to bottom, #FFC107, #FFA000);
+        }
+
+        .platform.blue {
+            background: linear-gradient(to bottom, #03A9F4, #0288D1);
+        }
+
+        .platform.purple {
+            background: linear-gradient(to bottom, #9C27B0, #7B1FA2);
+        }
+
+        .platform.red {
+            background: linear-gradient(to bottom, #F44336, #D32F2F);
+        }
+
+        /* CRISTAIS COLETÁVEIS */
+        .crystal {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background: radial-gradient(circle at 30% 30%, #FFD700, #FFA500);
+            border-radius: 50%;
+            box-shadow: 
+                inset 0 0 10px rgba(255, 255, 255, 0.6),
+                0 0 15px rgba(255, 215, 0, 0.8);
+            animation: sparkle 2s infinite;
+            z-index: 5;
+        }
+
+        @keyframes sparkle {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.1) rotate(180deg); }
+        }
+
+        /* INIMIGOS */
+        .enemy {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle at 30% 30%, #8E24AA, #4A148C);
+            border-radius: 50%;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+            z-index: 8;
+        }
+
+        .enemy::before {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: red;
+            border-radius: 50%;
+            top: 12px;
+            left: 10px;
+            box-shadow: 12px 0 0 red;
+        }
+
+        /* CONTROLES */
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: flex;
+            gap: 15px;
+        }
+
+        .controls button {
+            padding: 15px 25px;
+            font-size: 1.1em;
+            font-weight: bold;
+            background: linear-gradient(to bottom, #f0f0f0, #d0d0d0);
+            border: 2px solid #999;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            user-select: none;
+        }
+
+        .controls button:active {
+            background: linear-gradient(to bottom, #d0d0d0, #b0b0b0);
+            transform: translateY(2px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        /* HUD */
+        #gameHUD {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 30;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        #scoreDisplay {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        #livesDisplay {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        #levelDisplay {
+            font-size: 16px;
+        }
+
+        /* TELA DE GAME OVER */
+        #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 100;
+            color: white;
+            text-align: center;
+        }
+
+        #gameOverScreen h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #FF6B6B;
+        }
+
+        #gameOverScreen p {
+            font-size: 24px;
+            margin-bottom: 30px;
+        }
+
+        #restartButton {
+            padding: 15px 30px;
+            font-size: 20px;
+            background: linear-gradient(to bottom, #4CAF50, #388E3C);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        #restartButton:hover {
+            background: linear-gradient(to bottom, #5CBF60, #4CAF50);
+            transform: scale(1.05);
+        }
+
+        /* TELA DE VITÓRIA */
+        #victoryScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 100, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 100;
+            color: white;
+            text-align: center;
+        }
+
+        #victoryScreen h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #FFD700;
+        }
+
+        /* PARTÍCULAS DE EFEITO */
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #FFD700;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        /* RESPONSIVIDADE */
+        @media (max-width: 768px) {
+            .controls button {
+                padding: 12px 20px;
+                font-size: 1em;
+            }
+            
+            #gameHUD {
+                top: 10px;
+                left: 10px;
+            }
+            
+            #scoreDisplay {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="player-ball"></div>
+        
+        <!-- HUD do jogo -->
+        <div id="gameHUD">
+            <div id="scoreDisplay">Cristais: 0</div>
+            <div id="livesDisplay">Vidas: 3</div>
+            <div id="levelDisplay">Nível: 1</div>
+        </div>
+
+        <!-- Controles -->
+        <div class="controls">
+            <button id="moveLeft">← Esquerda</button>
+            <button id="jump">Pular ↑</button>
+            <button id="moveRight">Direita →</button>
+        </div>
+
+        <!-- Tela de Game Over -->
+        <div id="gameOverScreen">
+            <h1>Game Over!</h1>
+            <p id="finalScore">Pontuação Final: 0</p>
+            <button id="restartButton">Jogar Novamente</button>
+        </div>
+
+        <!-- Tela de Vitória -->
+        <div id="victoryScreen">
+            <h1>Parabéns!</h1>
+            <p>Você coletou todos os cristais!</p>
+            <p id="victoryScore">Pontuação Final: 0</p>
+            <button id="nextLevelButton">Próximo Nível</button>
+        </div>
+    </div>
+
+    <script>
+        // Elementos do DOM
+        const gameContainer = document.getElementById('gameContainer');
+        const playerBall = document.getElementById('player-ball');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const livesDisplay = document.getElementById('livesDisplay');
+        const levelDisplay = document.getElementById('levelDisplay');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const victoryScreen = document.getElementById('victoryScreen');
+        const finalScore = document.getElementById('finalScore');
+        const victoryScore = document.getElementById('victoryScore');
+        const restartButton = document.getElementById('restartButton');
+        const nextLevelButton = document.getElementById('nextLevelButton');
+
+        // Botões de controle
+        const jumpButton = document.getElementById('jump');
+        const moveLeftButton = document.getElementById('moveLeft');
+        const moveRightButton = document.getElementById('moveRight');
+
+        // Constantes do jogo
+        const BALL_SIZE = 60;
+        const JUMP_VELOCITY = 18;
+        const GRAVITY = 0.8;
+        const MOVE_SPEED = 6;
+        const ENEMY_SPEED = 2;
+
+        // Variáveis do jogador
+        let posX = window.innerWidth / 2 - (BALL_SIZE / 2);
+        let posY = 100;
+        let velY = 0;
+        let velX = 0;
+        let isOnGround = false;
+        let isMovingLeft = false;
+        let isMovingRight = false;
+
+        // Variáveis do jogo
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+        let gameRunning = true;
+        let invulnerable = false;
+        let invulnerabilityTimer = 0;
+
+        // Arrays para elementos do jogo
+        let platforms = [];
+        let crystals = [];
+        let enemies = [];
+        let particles = [];
+
+        // Configurações dos níveis
+        const levelConfigs = [
+            {
+                platforms: [
+                    {x: window.innerWidth/2 - 150, y: window.innerHeight - 100, width: 300, height: 30, color: 'green'},
+                    {x: 100, y: window.innerHeight - 250, width: 200, height: 30, color: 'yellow'},
+                    {x: window.innerWidth - 250, y: window.innerHeight - 400, width: 200, height: 30, color: 'blue'},
+                    {x: window.innerWidth/2 - 100, y: window.innerHeight - 550, width: 200, height: 30, color: 'purple'}
+                ],
+                crystals: [
+                    {x: 150, y: window.innerHeight - 280},
+                    {x: window.innerWidth - 200, y: window.innerHeight - 430},
+                    {x: window.innerWidth/2 - 50, y: window.innerHeight - 580},
+                    {x: 50, y: window.innerHeight - 150}
+                ],
+                enemies: [
+                    {x: 150, y: window.innerHeight - 290, direction: 1, platformIndex: 1},
+                    {x: window.innerWidth - 200, y: window.innerHeight - 440, direction: -1, platformIndex: 2}
+                ]
+            },
+            {
+                platforms: [
+                    {x: window.innerWidth/2 - 150, y: window.innerHeight - 100, width: 300, height: 30, color: 'green'},
+                    {x: 50, y: window.innerHeight - 200, width: 150, height: 30, color: 'yellow'},
+                    {x: window.innerWidth - 200, y: window.innerHeight - 300, width: 150, height: 30, color: 'blue'},
+                    {x: 100, y: window.innerHeight - 450, width: 180, height: 30, color: 'purple'},
+                    {x: window.innerWidth - 250, y: window.innerHeight - 600, width: 200, height: 30, color: 'red'}
+                ],
+                crystals: [
+                    {x: 100, y: window.innerHeight - 230},
+                    {x: window.innerWidth - 150, y: window.innerHeight - 330},
+                    {x: 150, y: window.innerHeight - 480},
+                    {x: window.innerWidth - 200, y: window.innerHeight - 630},
+                    {x: window.innerWidth/2, y: window.innerHeight - 130}
+                ],
+                enemies: [
+                    {x: 100, y: window.innerHeight - 240, direction: 1, platformIndex: 1},
+                    {x: window.innerWidth - 150, y: window.innerHeight - 340, direction: -1, platformIndex: 2},
+                    {x: 150, y: window.innerHeight - 490, direction: 1, platformIndex: 3}
+                ]
+            }
+        ];
+
+        // Função para criar plataformas
+        function createPlatforms() {
+            // Remove plataformas existentes
+            document.querySelectorAll('.platform').forEach(p => p.remove());
+            platforms = [];
+
+            const config = levelConfigs[level - 1] || levelConfigs[0];
+            config.platforms.forEach((platformData, index) => {
+                const platform = document.createElement('div');
+                platform.className = `platform ${platformData.color}`;
+                platform.style.left = platformData.x + 'px';
+                platform.style.top = platformData.y + 'px';
+                platform.style.width = platformData.width + 'px';
+                platform.style.height = platformData.height + 'px';
+                gameContainer.appendChild(platform);
+                
+                platforms.push({
+                    element: platform,
+                    x: platformData.x,
+                    y: platformData.y,
+                    width: platformData.width,
+                    height: platformData.height
+                });
+            });
+        }
+
+        // Função para criar cristais
+        function createCrystals() {
+            // Remove cristais existentes
+            document.querySelectorAll('.crystal').forEach(c => c.remove());
+            crystals = [];
+
+            const config = levelConfigs[level - 1] || levelConfigs[0];
+            config.crystals.forEach(crystalData => {
+                const crystal = document.createElement('div');
+                crystal.className = 'crystal';
+                crystal.style.left = crystalData.x + 'px';
+                crystal.style.top = crystalData.y + 'px';
+                gameContainer.appendChild(crystal);
+                
+                crystals.push({
+                    element: crystal,
+                    x: crystalData.x,
+                    y: crystalData.y,
+                    collected: false
+                });
+            });
+        }
+
+        // Função para criar inimigos
+        function createEnemies() {
+            // Remove inimigos existentes
+            document.querySelectorAll('.enemy').forEach(e => e.remove());
+            enemies = [];
+
+            const config = levelConfigs[level - 1] || levelConfigs[0];
+            config.enemies.forEach(enemyData => {
+                const enemy = document.createElement('div');
+                enemy.className = 'enemy';
+                enemy.style.left = enemyData.x + 'px';
+                enemy.style.top = enemyData.y + 'px';
+                gameContainer.appendChild(enemy);
+                
+                enemies.push({
+                    element: enemy,
+                    x: enemyData.x,
+                    y: enemyData.y,
+                    direction: enemyData.direction,
+                    platformIndex: enemyData.platformIndex,
+                    defeated: false
+                });
+            });
+        }
+
+        // Função para criar partículas
+        function createParticle(x, y, color = '#FFD700') {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = x + 'px';
+            particle.style.top = y + 'px';
+            particle.style.background = color;
+            gameContainer.appendChild(particle);
+
+            const velX = (Math.random() - 0.5) * 10;
+            const velY = Math.random() * -8 - 2;
+
+            particles.push({
+                element: particle,
+                x: x,
+                y: y,
+                velX: velX,
+                velY: velY,
+                life: 30
+            });
+        }
+
+        // Função para atualizar partículas
+        function updateParticles() {
+            particles.forEach((particle, index) => {
+                particle.x += particle.velX;
+                particle.y += particle.velY;
+                particle.velY += 0.3; // gravidade
+                particle.life--;
+
+                particle.element.style.left = particle.x + 'px';
+                particle.element.style.top = particle.y + 'px';
+                particle.element.style.opacity = particle.life / 30;
+
+                if (particle.life <= 0) {
+                    particle.element.remove();
+                    particles.splice(index, 1);
+                }
+            });
+        }
+
+        // Função para verificar colisões com plataformas
+        function checkPlatformCollisions() {
+            isOnGround = false;
+            
+            platforms.forEach(platform => {
+                const playerRect = {
+                    left: posX,
+                    right: posX + BALL_SIZE,
+                    top: posY,
+                    bottom: posY + BALL_SIZE
+                };
+                
+                const platformRect = {
+                    left: platform.x,
+                    right: platform.x + platform.width,
+                    top: platform.y,
+                    bottom: platform.y + platform.height
+                };
+
+                // Colisão de cima (jogador pousando na plataforma)
+                if (playerRect.right > platformRect.left &&
+                    playerRect.left < platformRect.right &&
+                    playerRect.bottom > platformRect.top &&
+                    playerRect.bottom < platformRect.bottom &&
+                    velY >= 0) {
+                    
+                    posY = platformRect.top - BALL_SIZE;
+                    velY = 0;
+                    isOnGround = true;
+                }
+            });
+
+            // Colisão com o chão
+            if (posY + BALL_SIZE >= window.innerHeight - 50) {
+                posY = window.innerHeight - 50 - BALL_SIZE;
+                velY = 0;
+                isOnGround = true;
+            }
+        }
+
+        // Função para verificar colisões com cristais
+        function checkCrystalCollisions() {
+            crystals.forEach(crystal => {
+                if (!crystal.collected) {
+                    const distance = Math.sqrt(
+                        Math.pow(posX + BALL_SIZE/2 - (crystal.x + 12.5), 2) +
+                        Math.pow(posY + BALL_SIZE/2 - (crystal.y + 12.5), 2)
+                    );
+
+                    if (distance < 30) {
+                        crystal.collected = true;
+                        crystal.element.style.display = 'none';
+                        score += 10;
+                        updateScore();
+                        
+                        // Criar partículas de coleta
+                        for (let i = 0; i < 5; i++) {
+                            createParticle(crystal.x + 12.5, crystal.y + 12.5);
+                        }
+
+                        // Verificar se todos os cristais foram coletados
+                        if (crystals.every(c => c.collected)) {
+                            setTimeout(() => {
+                                showVictoryScreen();
+                            }, 500);
+                        }
+                    }
+                }
+            });
+        }
+
+        // Função para verificar colisões com inimigos
+        function checkEnemyCollisions() {
+            if (invulnerable) return;
+
+            enemies.forEach(enemy => {
+                if (!enemy.defeated) {
+                    const distance = Math.sqrt(
+                        Math.pow(posX + BALL_SIZE/2 - (enemy.x + 20), 2) +
+                        Math.pow(posY + BALL_SIZE/2 - (enemy.y + 20), 2)
+                    );
+
+                    if (distance < 35) {
+                        // Verificar se o jogador está caindo sobre o inimigo
+                        if (velY > 0 && posY < enemy.y) {
+                            // Derrotar inimigo
+                            enemy.defeated = true;
+                            enemy.element.style.display = 'none';
+                            score += 20;
+                            updateScore();
+                            velY = -10; // Pulo pequeno
+                            
+                            // Criar partículas de derrota do inimigo
+                            for (let i = 0; i < 8; i++) {
+                                createParticle(enemy.x + 20, enemy.y + 20, '#8E24AA');
+                            }
+                        } else {
+                            // Jogador toma dano
+                            takeDamage();
+                        }
+                    }
+                }
+            });
+        }
+
+        // Função para atualizar inimigos
+        function updateEnemies() {
+            enemies.forEach(enemy => {
+                if (!enemy.defeated && platforms[enemy.platformIndex]) {
+                    const platform = platforms[enemy.platformIndex];
+                    enemy.x += enemy.direction * ENEMY_SPEED;
+
+                    // Verificar limites da plataforma
+                    if (enemy.x <= platform.x || enemy.x >= platform.x + platform.width - 40) {
+                        enemy.direction *= -1;
+                    }
+
+                    enemy.element.style.left = enemy.x + 'px';
+                }
+            });
+        }
+
+        // Função para o jogador tomar dano
+        function takeDamage() {
+            lives--;
+            updateLives();
+            invulnerable = true;
+            invulnerabilityTimer = 120; // 2 segundos de invulnerabilidade
+
+            // Efeito visual de dano
+            playerBall.style.filter = 'brightness(2) hue-rotate(180deg)';
+            
+            setTimeout(() => {
+                playerBall.style.filter = '';
+                invulnerable = false;
+            }, 2000);
+
+            if (lives <= 0) {
+                gameOver();
+            }
+        }
+
+        // Função para pular
+        function jump() {
+            if (isOnGround && gameRunning) {
+                velY = -JUMP_VELOCITY;
+                isOnGround = false;
+                
+                // Efeito visual de pulo
+                playerBall.style.transform = 'scale(1.1)';
+                setTimeout(() => {
+                    playerBall.style.transform = 'scale(1)';
+                }, 100);
+            }
+        }
+
+        // Função para mover
+        function move() {
+            if (!gameRunning) return;
+
+            if (isMovingLeft) {
+                velX = Math.max(velX - 0.5, -MOVE_SPEED);
+            } else if (isMovingRight) {
+                velX = Math.min(velX + 0.5, MOVE_SPEED);
+            } else {
+                velX *= 0.8; // Atrito
+            }
+
+            posX += velX;
+
+            // Limites da tela
+            if (posX < 0) {
+                posX = 0;
+                velX = 0;
+            }
+            if (posX > window.innerWidth - BALL_SIZE) {
+                posX = window.innerWidth - BALL_SIZE;
+                velX = 0;
+            }
+        }
+
+        // Função para aplicar gravidade
+        function applyGravity() {
+            if (!isOnGround) {
+                velY += GRAVITY;
+            }
+            posY += velY;
+        }
+
+        // Função para atualizar a posição do jogador
+        function updatePlayerPosition() {
+            playerBall.style.left = posX + 'px';
+            playerBall.style.top = posY + 'px';
+
+            // Efeito de invulnerabilidade
+            if (invulnerable) {
+                invulnerabilityTimer--;
+                playerBall.style.opacity = Math.sin(invulnerabilityTimer * 0.3) * 0.5 + 0.5;
+                if (invulnerabilityTimer <= 0) {
+                    invulnerable = false;
+                    playerBall.style.opacity = 1;
+                }
+            }
+        }
+
+        // Função para atualizar o placar
+        function updateScore() {
+            scoreDisplay.textContent = `Cristais: ${score}`;
+        }
+
+        // Função para atualizar as vidas
+        function updateLives() {
+            livesDisplay.textContent = `Vidas: ${lives}`;
+        }
+
+        // Função para atualizar o nível
+        function updateLevel() {
+            levelDisplay.textContent = `Nível: ${level}`;
+        }
+
+        // Função de game over
+        function gameOver() {
+            gameRunning = false;
+            finalScore.textContent = `Pontuação Final: ${score}`;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        // Função para mostrar tela de vitória
+        function showVictoryScreen() {
+            gameRunning = false;
+            victoryScore.textContent = `Pontuação Final: ${score}`;
+            victoryScreen.style.display = 'flex';
+        }
+
+        // Função para reiniciar o jogo
+        function restartGame() {
+            gameRunning = true;
+            score = 0;
+            lives = 3;
+            level = 1;
+            posX = window.innerWidth / 2 - (BALL_SIZE / 2);
+            posY = 100;
+            velY = 0;
+            velX = 0;
+            invulnerable = false;
+            invulnerabilityTimer = 0;
+
+            // Limpar partículas
+            particles.forEach(particle => particle.element.remove());
+            particles = [];
+
+            gameOverScreen.style.display = 'none';
+            victoryScreen.style.display = 'none';
+            playerBall.style.opacity = 1;
+            playerBall.style.filter = '';
+
+            initializeLevel();
+            updateScore();
+            updateLives();
+            updateLevel();
+        }
+
+        // Função para próximo nível
+        function nextLevel() {
+            level++;
+            if (level > levelConfigs.length) {
+                level = 1; // Reinicia do primeiro nível
+            }
+            
+            posX = window.innerWidth / 2 - (BALL_SIZE / 2);
+            posY = 100;
+            velY = 0;
+            velX = 0;
+            
+            victoryScreen.style.display = 'none';
+            gameRunning = true;
+            
+            initializeLevel();
+            updateLevel();
+        }
+
+        // Função para inicializar o nível
+        function initializeLevel() {
+            createPlatforms();
+            createCrystals();
+            createEnemies();
+        }
+
+        // Loop principal do jogo
+        function gameLoop() {
+            if (gameRunning) {
+                move();
+                applyGravity();
+                checkPlatformCollisions();
+                checkCrystalCollisions();
+                checkEnemyCollisions();
+                updateEnemies();
+                updatePlayerPosition();
+            }
+            
+            updateParticles();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Event listeners para controles de teclado
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                case ' ':
+                    e.preventDefault();
+                    jump();
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    isMovingLeft = true;
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    isMovingRight = true;
+                    break;
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            switch(e.key) {
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    isMovingLeft = false;
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    isMovingRight = false;
+                    break;
+            }
+        });
+
+        // Event listeners para controles touch/mouse
+        jumpButton.addEventListener('mousedown', jump);
+        jumpButton.addEventListener('touchstart', (e) => { e.preventDefault(); jump(); });
+
+        moveLeftButton.addEventListener('mousedown', () => { isMovingLeft = true; });
+        moveLeftButton.addEventListener('mouseup', () => { isMovingLeft = false; });
+        moveLeftButton.addEventListener('touchstart', (e) => { e.preventDefault(); isMovingLeft = true; });
+        moveLeftButton.addEventListener('touchend', () => { isMovingLeft = false; });
+
+        moveRightButton.addEventListener('mousedown', () => { isMovingRight = true; });
+        moveRightButton.addEventListener('mouseup', () => { isMovingRight = false; });
+        moveRightButton.addEventListener('touchstart', (e) => { e.preventDefault(); isMovingRight = true; });
+        moveRightButton.addEventListener('touchend', () => { isMovingRight = false; });
+
+        // Event listeners para botões de reinício
+        restartButton.addEventListener('click', restartGame);
+        nextLevelButton.addEventListener('click', nextLevel);
+
+        // Inicialização do jogo
+        window.addEventListener('load', () => {
+            initializeLevel();
+            updateScore();
+            updateLives();
+            updateLevel();
+            gameLoop();
+        });
+
+        // Redimensionamento da janela
+        window.addEventListener('resize', () => {
+            // Reposicionar jogador se necessário
+            if (posX > window.innerWidth - BALL_SIZE) {
+                posX = window.innerWidth - BALL_SIZE;
+            }
+        });
+    </script>
+</body>
+</html>
